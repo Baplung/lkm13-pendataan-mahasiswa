@@ -1,0 +1,27 @@
+HASIL UJI SECURITY RULES (Firestore Emulator)
+Proyek emulator : demo-lkm-mahasiswa
+Berkas aturan   : firestore.rules
+Waktu           : 26/11/2026, 23.12.25
+
+Kode  Harapan  Hasil   Status  Skenario
+T02   DENY     DENY    PASS    Tamu membaca mahasiswa/uidA  [permission-denied]
+T03a  DENY     DENY    PASS    Tamu membuat dokumen mahasiswa  [permission-denied]
+T03b  DENY     DENY    PASS    Tamu mengubah dokumen mahasiswa  [permission-denied]
+T04   ALLOW    ALLOW   PASS    User A membuat profil mahasiswa/uidA
+T05   ALLOW    ALLOW   PASS    User A membaca profilnya sendiri
+T06   DENY     DENY    PASS    User A membaca dokumen mahasiswa B  [permission-denied]
+T07   DENY     DENY    PASS    User A query seluruh koleksi mahasiswa  [permission-denied]
+T08a  DENY     DENY    PASS    User A mengubah NIM sendiri  [permission-denied]
+T08b  DENY     DENY    PASS    User A mengubah ownerUid  [permission-denied]
+T08c  DENY     DENY    PASS    User A mengubah createdAt  [permission-denied]
+T09   DENY     DENY    PASS    User A menghapus profilnya sendiri  [permission-denied]
+T10   ALLOW    ALLOW   PASS    Admin membaca seluruh koleksi
+T11a  ALLOW    ALLOW   PASS    Admin menambah entri arsip
+T11b  ALLOW    ALLOW   PASS    Admin mengubah entri arsip
+T11c  ALLOW    ALLOW   PASS    Admin menghapus entri arsip
+T12   DENY     DENY    PASS    User A menambah field admin=true  [permission-denied]
+P01   DENY     DENY    PASS    Prodi di luar daftar ditolak  [permission-denied]
+P02   ALLOW    ALLOW   PASS    User A mendaftarkan NIM miliknya
+P03   DENY     DENY    PASS    User A mendaftarkan NIM atas nama UID lain  [permission-denied]
+
+Total: 19 skenario, 19 sesuai, 0 tidak sesuai.

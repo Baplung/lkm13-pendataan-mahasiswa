@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Member = pengguna yang login dengan email/kata sandi (bukan anonim).
+    function isMember() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    // Admin hanya dari custom claim yang dipasang lewat Admin SDK.
+    function isAdmin() {
+      return isMember() && request.auth.token.admin == true;
+    }
+
+    // Daftar prodi yang sah. Harus sama dengan kDaftarProdi pada lib/main.dart.
+    function prodiSah(p) {
+      return p is string && p in [
+        'Teknik Informatika',
+        'Sistem Informasi',
+        'Teknik Komputer',
+        'Pendidikan Teknologi Informasi'
+      ];
+    }
+
+    // Validasi bentuk dokumen: field wajib, tidak ada field tambahan,
+    // tipe data dan panjang/rentang nilai sesuai skema.
+    function validStudent(d) {
+      return d.keys().hasAll([
+          'ownerUid', 'nim', 'nama', 'prodi', 'angkatan',
+          'createdAt', 'updatedAt'
+        ])
+        && d.keys().hasOnly([
+          'ownerUid', 'nim', 'nama', 'prodi', 'angkatan',
+          'createdAt', 'updatedAt'
+        ])
+        && d.ownerUid is string
+        && d.ownerUid.size() <= 128
+        && d.nim is string
+        && d.nim.size() >= 5 && d.nim.size() <= 20
+        && d.nama is string
+        && d.nama.size() >= 1 && d.nama.size() <= 100
+        && prodiSah(d.prodi)
+        && d.angkatan is int
+        && d.angkatan >= 2000 && d.angkatan <= 2100
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp;
+    }
+
+    match /mahasiswa/{studentId} {
+      // Baca dokumen sendiri juga harus diizinkan saat dokumen belum dibuat.
+      allow get: if isAdmin()
+        || (isMember() && studentId == request.auth.uid);
+
+      // Daftar/query seluruh mahasiswa hanya untuk admin.
+      allow list: if isAdmin();
+
+      allow create: if validStudent(request.resource.data)
+        && (isAdmin()
+          || (isMember()
+            && studentId == request.auth.uid
+            && request.resource.data.ownerUid == request.auth.uid));
+
+      allow update: if validStudent(request.resource.data)
+        && (isAdmin()
+          || (isMember()
+            && studentId == request.auth.uid
+            && resource.data.ownerUid == request.auth.uid
+            && request.resource.data.ownerUid == resource.data.ownerUid
+            && request.resource.data.createdAt == resource.data.createdAt
+            && request.resource.data.nim == resource.data.nim));
+
+      allow delete: if isAdmin();
+    }
+
+    // Indeks keunikan NIM: satu dokumen per NIM, dibuat bersamaan dengan profil
+    // lewat transaksi di klien sehingga NIM ganda ditolak sebelum tersimpan.
+    match /nim_unik/{nim} {
+      allow get: if isMember();
+      allow create: if request.resource.data.keys().hasOnly(['uid', 'nama'])
+        && (isAdmin() && request.resource.data.uid == ''
+          || isMember() && request.resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // Semua koleksi lain tertutup, termasuk untuk tamu anonim.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

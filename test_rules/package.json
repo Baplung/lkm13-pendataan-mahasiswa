@@ -1,0 +1,13 @@
+{
+  "name": "lkm-rules-test",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Uji Security Rules Firestore secara lokal memakai emulator",
+  "scripts": {
+    "test": "node rules.test.js"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.4.0"
+  }
+}
